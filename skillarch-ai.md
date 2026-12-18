@@ -8,7 +8,7 @@
 
 - **OS**: CachyOS (Arch Linux, performance-tuned)
 - **Shell**: Zsh + Oh-My-Zsh + Powerlevel10k (`af-magic` theme)
-- **WM/DE**: i3-gaps + Polybar + Rofi + Picom + Kitty terminal + KDE Plasma X11
+- **WM/DE**: i3-gaps (local X11) + KDE Plasma (Wayland, local or browser remote desktop)
 - **Editors**: Neovim (LazyVim), VS Code (`code`)
 - **Install root**: `/opt/skillarch/` — all dotfiles symlinked from here
 - **Data root**: `/DATA/` — long-lived user data
@@ -25,13 +25,14 @@ make install-base       # Repo setup, pacman config, chaotic-aur, /DATA dir
 make install-cli-tools  # CLI tools, mise runtimes (Python/Node/Go/Rust), uv tools, neovim+LazyVim
 make install-shell      # Zsh, oh-my-zsh, fzf, tmux, vim, dotfile symlinks
 make install-docker     # Docker + Docker Compose, user added to docker group
-make install-gui        # i3, polybar, kitty, rofi, picom, KDE Plasma, touchpad config
+make install-gui        # i3, KDE Plasma, and GUI/touchpad config
+make install-remote-desktop # KRDP, PipeWire, and WirePlumber for the full Docker image
 make install-gui-tools  # Chrome, VSCode, Ghidra, Discord, VLC, Wireshark
 make install-offensive  # Metasploit, ffuf, pdtm tools, go binaries, GitHub releases, cloned tools
 make install-wordlists  # All wordlists to /opt/lists/
 make install-hardening  # opensnitch (installed, opt-in)
 make update             # git pull + prompt to re-run make install
-make cloud              # (Standalone, NOT in make install) KasmVNC + cloud-init for cloud/remote desktop
+make cloud              # (Standalone, NOT in make install) cloud-init and SSH
 make test               # Full smoke tests
 make test-lite          # Lite Docker image smoke tests
 make test-full          # Full Docker image smoke tests (GUI + wordlists)
@@ -39,11 +40,16 @@ make doctor             # Diagnose disk space, Docker, broken symlinks, .skabak 
 make list-tools         # Print versions of all installed offensive tools
 make backup             # Backup current dotfiles to timestamped dir
 make docker-build       # Build thelaluka/skillarch:lite locally
+BASE_IMAGE=/path/to/arch-cloudimg.qcow2 make qcow2  # Install, export, boot-check, and checksum locally
 make docker-build-full  # Build thelaluka/skillarch:full locally
 make docker-run         # Run lite container (--net=host, /tmp volume)
 make docker-run-full    # Run full container with X11 socket (GUI)
+make docker-run-remote  # Pull the matching full image and start the Plasma browser desktop
+make docker-stop-remote # Remove the browser desktop containers and session state
 make clean              # Docker-only: clear caches (pacman, yay, pip, mise, go, npm, logs)
 ```
+
+The qcow2 build installs the committed checkout. Local image login is `hacker` / `offenskill`. Root password login is locked. Use a cloud-init SSH key for remote access. Select Plasma or i3 at graphical login.
 
 ---
 
@@ -60,7 +66,7 @@ make clean              # Docker-only: clear caches (pacman, yay, pip, mise, go,
 | `ska-update-simple` | `ska && make update && make install` |
 | `ska-update-advanced` | Interactive upstream-merge for forks (commit local → fetch → preview → merge → push → reapply, all Y/n-prompted) |
 | `ska-sudo-unlock` | Reset faillock after 3 bad sudo attempts |
-| `ska-vnc` | Prompt for VNC password, set it, start KasmVNC on :1 |
+| `ska-remote` | Start the full Docker image's Plasma desktop in a browser |
 | `ska-vbox-install-guestutils` | Install VirtualBox guest utils |
 | `fastfetch` / `neofetch` / `hifetch` | fastfetch with SkillArch logo |
 
@@ -219,7 +225,7 @@ make clean              # Docker-only: clear caches (pacman, yay, pip, mise, go,
 | Alias | Tool | Purpose |
 |---|---|---|
 | `dtrufflehog` | trufflesecurity/trufflehog | Secret scanning in git history |
-| `dgitleaks` | zricethezav/gitleaks | Secret scanning |
+| `dbetterleaks` | betterleaks/betterleaks | Secret scanning |
 | `drecon-amass` | caffix/amass | Subdomain enumeration |
 | `drecon-findomain` | edu4rdshl/findomain | Fast subdomain discovery |
 | `drecon-wappa` | wappalyzer/cli | Tech fingerprinting |
@@ -310,11 +316,14 @@ make clean              # Docker-only: clear caches (pacman, yay, pip, mise, go,
 
 ## Installed Tools
 
+### GUI / Desktops (pacman)
+`i3-wm`, `polybar`, `rofi`, `picom`, `kitty`, `plasma-meta` (Wayland). The full Docker image also installs `krdp`, `pipewire`, `wireplumber`, `xorg-xwayland`, and `mesa` via pacman for remote Plasma sessions.
+
 ### CLI & Productivity (pacman)
 `bat`, `eza`, `fzf`, `ripgrep`, `fd`, `jq`, `glow`, `jless`, `gron`, `htmlq`, `qsv`, `viu`, `superfile`, `fastfetch`, `asciinema`, `bottom`, `htop`, `tmux`, `git-delta`, `lazygit`, `fq`, `fx`, `websocat`, `cloc`, `tree`, `rlwrap`, `parallel`, `tmate`, `trash-cli`, `sysstat`, `inotify-tools`
 
 ### Security / Offensive (pacman)
-`metasploit` (msfconsole, msfvenom), `hashcat`, `bettercap`, `nmap`, `wireshark-qt`, `ghidra`, `gdb+gef`, `gitleaks`, `opensnitch`, `bore` (TCP NAT tunnel — `bore local <PORT> --to bore.pub`)
+`metasploit` (msfconsole, msfvenom), `hashcat`, `bettercap`, `nmap`, `wireshark-qt`, `ghidra`, `gdb+gef`, `opensnitch`, `bore` (TCP NAT tunnel — `bore local <PORT> --to bore.pub`)
 
 ### Security / Offensive (yay/AUR)
 `ffuf`, `gau`, `waybackurls`, `fabric-ai-bin`, `caido-desktop`, `caido-cli`, `gobypass403` (GitHub release), `wpprobe` (GitHub release)
@@ -324,10 +333,13 @@ make clean              # Docker-only: clear caches (pacman, yay, pip, mise, go,
 `aix`, `alterx`, `asnmap`, `cdncheck`, `chaos-client`, `cloudlist`, `cvemap`, `dnsx`, `httpx`, `interactsh-client`, `interactsh-server`, `katana`, `mapcidr`, `naabu`, `notify`, `nuclei`, `proxify`, `shuffledns`, `simplehttpserver`, `subfinder`, `tldfinder`, `tlsx`, `tunnelx`, `uncover`, `urlfinder`
 
 ### Python uv Tools
-`sqlmap`, `wafw00f`, `bypass-url-parser`, `exegol`, `semgrep`, `pre-commit`, `argcomplete`, `yt-dlp`, `defaultcreds-cheat-sheet`
+`sqlmap`, `wafw00f`, `bypass-url-parser`, `exegol`, `pre-commit`, `argcomplete`, `yt-dlp`, `defaultcreds-cheat-sheet`
 
 ### Go Tools (mise exec)
 `sns` (sw33tLie), `cook` (glitchedgitz), `brutespray` (x90skysn3k), `gowitness` (sensepost)
+
+### GitHub Binary Releases
+`opengrep` (v2.0.0), `betterleaks` (v1.10.1), `gobypass403`, `wpprobe`
 
 ### Cloned Tools (/opt/)
 | Path | Repo | Purpose |
@@ -376,26 +388,7 @@ All services below are **disabled/stopped by default** unless noted:
 | `opensnitchd` | disabled (opt-in) | `sudo systemctl start opensnitchd` | Egress firewall |
 ### Cloud Target (`make cloud` — standalone, NOT part of `make install`)
 
-Installs KasmVNC (`kasmvncserver-bin`) + `openssl-1.1` (AUR, required — KasmVNC binary is linked against libssl.so.1.1).
-
-| Service | Status | Start | Purpose |
-|---|---|---|---|
-| *(user-level)* | not installed by default | `ska-vnc` or `kasmvncserver :1` | KasmVNC remote desktop (yay: `kasmvncserver-bin`) |
-
-#### KasmVNC Usage
-SSL is disabled (config: `~/.vnc/kasmvnc.yaml`). Access via SSH port-forward only.
-```bash
-# Quick start (prompts for password, starts server):
-ska-vnc
-# Or manual setup:
-kasmvncpasswd -u $USER -w -r
-kasmvncserver :1 -config ~/.vnc/kasmvnc.yaml
-# From your local machine, SSH port-forward:
-ssh -L 8443:localhost:8443 user@host
-# Access: http://localhost:8443
-# Stop server
-kasmvncserver -kill :1
-```
+Configures cloud-init and SSH. The full Docker image provides an opt-in 1920×1080 Plasma Wayland desktop via KRDP and Guacamole, bound to host loopback. See [Plasma browser desktop in Docker](readme.md#plasma-browser-desktop-in-docker) for the `/dev/udmabuf` requirement, start/stop commands, and SSH tunneling.
 
 ---
 
@@ -416,7 +409,6 @@ All configs live in `/opt/skillarch/config/` and are symlinked into `$HOME`:
 | `~/.config/picom.conf` | `config/picom.conf` |
 | `~/.config/rofi/config.rasi` | `config/rofi/config.rasi` |
 | `~/.config/flameshot/flameshot.ini` | `config/flameshot/flameshot.ini` |
-| `~/.vnc/kasmvnc.yaml` | `config/kasmvnc.yaml` |
 | `/etc/X11/xorg.conf.d/30-touchpad.conf` | `config/xorg.conf.d/30-touchpad.conf` |
 
 ---
@@ -470,7 +462,7 @@ pyreq          # pip install -r requirements.txt
 
 ### Secret Scanning
 ```bash
-gitleaks detect --source . --report-format sarif --report-path gitleaks.sarif
+betterleaks git . --redact --report-format sarif --report-path betterleaks.sarif
 dtrufflehog git file://. --only-verified
 ```
 
