@@ -62,7 +62,10 @@ tiling_drag modifier titlebar
 
 # start a terminal
 bindsym $mod+Return exec /usr/bin/kitty
-bindsym $mod+Shift+Return exec /usr/bin/google-chrome-stable
+# Chrome — profil normal (Default / Paul)
+bindsym $mod+Shift+Return exec --no-startup-id google-chrome-stable --profile-directory=Default
+# Chrome — profil Dev (Profile 1)
+bindsym $mod+Ctrl+Return exec --no-startup-id google-chrome-stable --profile-directory="Profile 1"
 
 # kill focused window
 bindsym $mod+Shift+Q kill
